@@ -1,13 +1,181 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WebApp</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>IT XIZMAT</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { --bg:#050a18; --c:#0e1a36; --t:#eef3ff; --m:#9fb0d8; }
+    .light { --bg:#eef2fb; --c:#ffffff; --t:#0b1430; --m:#475569; }
+    body {
+      margin:0; padding:14px 14px 86px;
+      background:var(--bg); color:var(--t);
+      font:15px/1.45 system-ui,-apple-system,sans-serif;
+    }
+    .card {
+      background:var(--c); border-radius:18px; padding:14px;
+      margin:10px 0; animation:up .35s ease;
+    }
+    @keyframes up { from { opacity:0; transform:translateY(12px); } }
+    .hero {
+      background:linear-gradient(135deg,#123a9c,#050a18); color:#fff;
+    }
+    .row { display:flex; gap:12px; align-items:center; }
+    svg { width:52px; height:52px; flex:none; }
+    button {
+      border:0; border-radius:12px; padding:9px 13px;
+      background:#2563eb; color:#fff; cursor:pointer; font-size:14px;
+    }
+    button.sec { background:rgba(148,163,184,.22); color:var(--t); }
+    input, textarea {
+      width:100%; box-sizing:border-box; padding:10px;
+      border-radius:10px; border:1px solid #456;
+      background:transparent; color:var(--t); margin:6px 0; font:inherit;
+    }
+    nav {
+      position:fixed; bottom:0; left:0; right:0;
+      display:flex; background:var(--c); padding:8px 4px;
+      box-shadow:0 -4px 16px rgba(0,0,0,.25);
+    }
+    nav button {
+      flex:1; background:none; color:var(--t);
+      padding:6px 2px; font-size:12px;
+    }
+    small { color:var(--m); }
+  </style>
 </head>
 <body>
-  <h3>WebApp ishlayapti!</h3>
-  <button onclick="Telegram.WebApp.close()">Yopish</button>
+  <div id="v"></div>
+  <nav id="n"></nav>
+
+  <script>
+    const W = Telegram.WebApp;
+    W.ready();
+    W.expand();
+    if (W.colorScheme === 'light') document.body.classList.add('light');
+
+    const SERVICES = [
+      ['🌐 Web sayt yaratish', '500 000 so‘mdan'],
+      ['👨‍💻 Administrator', 'Kelishiladi'],
+      ['🤖 Bot yaratish', '150 000 so‘m'],
+      ['⚡ Bot + Mini App', '1 000 000 so‘mdan'],
+      ['📱 Ilova yaratish (APK)', '1 500 000 so‘mdan'],
+      ['🚀 Professional bot', '400 000 so‘m'],
+      ['⚙️ Botni takomillashtirish', '100 000 so‘mdan'],
+      ['🎨 Logo va dizayn', '50 000 so‘mdan'],
+      ['🛠 Xatolarni tuzatish', '50 000 so‘mdan']
+    ];
+
+    const L = {
+      uz: ['Asosiy', 'Xizmatlar', 'Portfolio', 'Profil', 'Buyurtma berish', 'Qidirish'],
+      ru: ['Главная', 'Услуги', 'Портфолио', 'Профиль', 'Заказать', 'Поиск'],
+      en: ['Home', 'Services', 'Portfolio', 'Profile', 'Order', 'Search'],
+      kk: ['Басты', 'Қызметтер', 'Портфолио', 'Профиль', 'Тапсырыс беру', 'Іздеу'],
+      tr: ['Ana sayfa', 'Hizmetler', 'Portfolyo', 'Profil', 'Sipariş ver', 'Ara']
+    };
+
+    let tab = 'home', q = '', code = '', lang = 'uz';
+    let favs = JSON.parse(localStorage.getItem('itx_favs') || '[]');
+    let reviews = JSON.parse(localStorage.getItem('itx_reviews') || '["Tez va sifatli xizmat!","Bot va Mini App juda qulay ishladi."]');
+    let picked = new Set();
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    const t = k => L[lang][k];
+    const num = s => +String(s).replace(/[^0-9]/g, '');
+    const art = i => `<svg viewBox="0 0 60 60"><path d="M30 4 54 17 30 30 6 17Z" fill="hsl(${200+i*17},90%,65%)"/><path d="M6 17 30 30V56L6 43Z" fill="hsl(${200+i*17},80%,45%)"/><path d="M54 17 30 30V56L54 43Z" fill="hsl(${200+i*17},80%,30%)"/></svg>`;
+
+    function calc(i, on) {
+      on ? picked.add(i) : picked.delete(i);
+      const sum = [...picked].reduce((a, idx) => a + num(SERVICES[idx][1]), 0);
+      const el = document.getElementById('sum');
+      if (el) el.textContent = sum.toLocaleString() + ' so‘m';
+    }
+
+    function toggleFav(i) {
+      if (favs.includes(i)) favs = favs.filter(x => x !== i);
+      else favs.push(i);
+      localStorage.setItem('itx_favs', JSON.stringify(favs));
+      draw();
+    }
+
+    function addReview() {
+      const inp = document.getElementById('rv');
+      const val = (inp?.value || '').trim();
+      if (!val) return;
+      reviews.unshift(val);
+      localStorage.setItem('itx_reviews', JSON.stringify(reviews.slice(0, 15)));
+      inp.value = '';
+      draw();
+      if (W.showAlert) W.showAlert('✅ Sharh qo‘shildi!');
+    }
+
+    function order(i) {
+      const promoText = code.trim() ? ` (Promokod: ${code.trim().toUpperCase()})` : '';
+      const msg = `Assalomu alaykum! Men @it1xizmat_bot Mini App'dan keldim. ${SERVICES[i][0].replace(/^[^\s]+\s/, '')} xizmatini tanladim${promoText}. Batafsil ma’lumot bering!`;
+      const url = 'https://t.me/shovkat1vch?text=' + encodeURIComponent(msg);
+      if (W.openTelegramLink) W.openTelegramLink(url);
+      else window.open(url, '_blank');
+    }
+
+    function list() {
+      return SERVICES.map((s, i) => {
+        if (!s[0].toLowerCase().includes(q)) return '';
+        const heart = favs.includes(i) ? '❤️' : '🤍';
+        return `<div class="card row">${art(i)}<div><b>${esc(s[0])}</b><br><small>${esc(s[1])}</small><br><br><button onclick="order(${i})">${t(4)}</button> <button class="sec" onclick="toggleFav(${i})">${heart}</button></div></div>`;
+      }).join('');
+    }
+
+    function draw() {
+      const u = (W.initDataUnsafe && W.initDataUnsafe.user) || {};
+      const v = document.getElementById('v');
+      let h = '';
+
+      if (tab === 'home') {
+        h = `<div class="card hero"><h2>💠 IT XIZMAT</h2><div>Bot, sayt, ilova va Mini App yaratamiz.</div></div>` + list();
+      } else if (tab === 'services') {
+        h = `<input placeholder="🔍 ${t(5)}" value="${esc(q)}" oninput="q=this.value.toLowerCase();document.getElementById('l').innerHTML=list()"><div id="l">${list()}</div><small>Server narxi xizmat narxiga kirmaydi.</small>`;
+      } else if (tab === 'work') {
+        picked.clear();
+        h = `
+          <div class="card"><h3>💼 ${t(2)}</h3><div>Telegram botlar, veb-saytlar, APK ilovalar va Mini App loyihalar.</div></div>
+          <div class="card"><h3>🧮 Kalkulyator</h3>
+            ${SERVICES.map((s, i) => num(s[1]) ? `<label style="display:block;margin:6px 0"><input type="checkbox" style="width:auto;margin-right:6px" onchange="calc(${i},this.checked)"> ${esc(s[0])} (${esc(s[1])})</label>` : '').join('')}
+            <div style="margin-top:8px"><b id="sum">0 so‘m</b><br><small>Taxminiy boshlang‘ich narx</small></div>
+          </div>
+          <div class="card"><h3>❓ FAQ</h3>
+            <b>Server narxga kiradimi?</b><br><small>Yo‘q.</small><br><br>
+            <b>Qanday buyurtma beraman?</b><br><small>Xizmatni tanlab, tugmani bosing.</small>
+          </div>
+          <div class="card"><h3>⭐ Sharhlar</h3>
+            ${reviews.map(r => `<p style="margin:6px 0">• ${esc(r)}</p>`).join('')}
+            <input id="rv" maxlength="1000" placeholder="Sharh yozing...">
+            <button onclick="addReview()">Yuborish</button>
+          </div>`;
+      } else if (tab === 'me') {
+        h = `
+          <div class="card">
+            <h3>${esc(u.first_name || 'Foydalanuvchi')}</h3>
+            <div>@${esc(u.username || '-')} · ID: ${esc(u.id || '-')}</div>
+            <p><button class="sec" onclick="document.body.classList.toggle('light')">🌓 Rejim</button></p>
+          </div>
+          <div class="card">
+            <b>🎟 Promokod</b>
+            <input id="pc" value="${esc(code)}" placeholder="Promokod kiriting" oninput="code=this.value">
+          </div>`;
+      }
+
+      v.innerHTML = h;
+      document.getElementById('n').innerHTML = [
+        ['home', '🏠 ' + t(0)],
+        ['services', '🛍 ' + t(1)],
+        ['work', '💼 ' + t(2)],
+        ['me', '👤 ' + t(3)]
+      ].map(x => `<button onclick="tab='${x[0]}';q='';draw()">${x[1]}</button>`).join('');
+    }
+
+    draw();
+  </script>
 </body>
 </html>
+
